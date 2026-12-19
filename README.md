@@ -2,9 +2,9 @@
 
 **Fix and verify launch issues.** Get step-by-step guidance for security headers, cookies and private pages. See what might break and how to confirm your change.
 
-[Download the plugin ZIP](https://github.com/mhmtkcn/site-launch-check/raw/main/website-security-check.zip) · [Launch checklist](CHECKLIST.md) · [Try a sample](example.headers)
+[Claude skill ZIP](https://github.com/mhmtkcn/site-launch-check/raw/main/website-security-check-claude.zip) · [OpenAI plugin ZIP](https://github.com/mhmtkcn/site-launch-check/raw/main/website-security-check.zip) · [Launch checklist](CHECKLIST.md) · [Try a sample](example.headers)
 
-Use the packaged ZIP for compatible plugin importers. To rebuild it from source, run `python3 packaging/build.py`. The skill identifier remains `site-launch-check`.
+Choose the ZIP for your platform. To rebuild both packages from source, run `python3 packaging/build.py`. The skill identifier remains `site-launch-check`.
 
 Review what changed after a website deployment. A small offline Python tool checks selected HTTP response headers. A reusable skill guides the wider review of access, deployment and recovery evidence.
 
@@ -30,7 +30,17 @@ The first example observes eight settings. The second intentionally returns exit
 
 Exit codes are 0 for all selected patterns observed, 1 for review items and 2 for input errors. Supply one header block up to 64 KiB. The tool checks common patterns only. Complex policies, duplicate headers, custom framing rules and script-readable cookies need human interpretation. It cannot validate TLS, prove access control, find every vulnerability or establish that a site is secure.
 
-## Use as a skill
+## Claude and Claude Code
+
+**Claude** — Open [Plugins](https://claude.ai/plugins), choose **Add → Upload plugin** and select the Claude skill ZIP without extracting it. If your interface shows Customize, use **Skills → + → Create skill → Upload a skill**.
+
+**Claude Code** — Extract the Claude ZIP into `~/.claude/skills/` for personal use or `.claude/skills/` in one project. Check that the resulting path ends in `site-launch-check/SKILL.md`. Start a new session and try:
+
+> /site-launch-check Use the bundled example as a simulated private page. Explain the storage warning and show me how to verify the fix.
+
+For a real review, supply only sanitized evidence. The example is synthetic. [Claude skill instructions](https://support.claude.com/en/articles/12512180-use-skills-in-claude)
+
+## Other skill environments
 
 Copy this folder as `site-launch-check` into a compatible skill directory such as `~/.agents/skills/`. Keep the supporting files together. Start a new session and try:
 
