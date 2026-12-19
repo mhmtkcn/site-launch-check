@@ -1,0 +1,12 @@
+{
+  "name": "akcin-plugins",
+  "interface": {"displayName": "Mehmet Akcin Plugins"},
+  "plugins": [
+    {
+      "name": "site-launch-check",
+      "source": {"source": "local", "path": "./plugins/codex"},
+      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+      "category": "Developer Tools"
+    }
+  ]
+}

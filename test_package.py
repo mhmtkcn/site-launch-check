@@ -34,3 +34,14 @@ class Packaging(unittest.TestCase):
         with ZipFile(root / "website-security-check.zip") as z:
             self.assertIsNone(z.testzip())
             self.assertEqual(z.read("skills/site-launch-check/SKILL.md"), (root / "SKILL.md").read_bytes())
+
+    def test_marketplace(self):
+        catalog = json.loads((root / ".agents/plugins/marketplace.json").read_text())
+        entry = catalog["plugins"][0]
+        directory = root / entry["source"]["path"]
+        for filename in ("plugin.json", ".codex-plugin/plugin.json"):
+            manifest = json.loads((directory / filename).read_text())
+            self.assertEqual(manifest["name"], entry["name"])
+        with ZipFile(root / "website-security-check.zip") as archive:
+            for name in archive.namelist():
+                self.assertEqual((directory / name).read_bytes(), archive.read(name))

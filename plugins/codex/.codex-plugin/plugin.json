@@ -1,0 +1,35 @@
+{
+  "name": "site-launch-check",
+  "version": "1.1.0",
+  "description": "Review sanitized website response headers and launch evidence, plan fixes and verify changes.",
+  "author": {
+    "name": "Mehmet Akcin"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/mhmtkcn/site-launch-check",
+  "keywords": [
+    "website security",
+    "security headers",
+    "cookies",
+    "deployment",
+    "CSP"
+  ],
+  "interface": {
+    "displayName": "Website Security Check",
+    "shortDescription": "Fix and verify launch issues",
+    "longDescription": "For website owners and developers. Review sanitized HTTPS response headers and deployment evidence. Get step-by-step fixes, compatibility notes and retests. Compare before and after a release. The checker works offline and does not scan live sites. Share only redacted evidence.",
+    "developerName": "Mehmet Akcin",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/mhmtkcn/site-launch-check",
+    "supportURL": "https://github.com/mhmtkcn/site-launch-check/issues",
+    "logo": "./icon.svg",
+    "composerIcon": "./icon.svg",
+    "defaultPrompt": [
+      "Help me prepare a sanitized header sample for my website.",
+      "Walk me through the most important fix in my attached launch report.",
+      "Compare my before and after headers and tell me what still needs verification."
+    ],
+    "capabilities": []
+  },
+  "skills": "./skills/"
+}

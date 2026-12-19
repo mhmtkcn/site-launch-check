@@ -30,6 +30,16 @@ The first example observes eight settings. The second intentionally returns exit
 
 Exit codes are 0 for all selected patterns observed, 1 for review items and 2 for input errors. Supply one header block up to 64 KiB. The tool checks common patterns only. Complex policies, duplicate headers, custom framing rules and script-readable cookies need human interpretation. It cannot validate TLS, prove access control, find every vulnerability or establish that a site is secure.
 
+## Add the Git marketplace
+
+Use `https://github.com/mhmtkcn/site-launch-check` as the repository and `main` as the Git ref. Leave sparse paths blank. If using a sparse checkout, include both `.agents/plugins` and `plugins/codex`. The first holds the catalog and the second holds the plugin.
+
+```sh
+codex plugin marketplace add mhmtkcn/site-launch-check --ref main
+```
+
+Select **Website Security Check** under **Mehmet Akcin Plugins** and install it. The skill identifier `site-launch-check` is not a branch.
+
 ## Claude and Claude Code
 
 **Claude** — Open [Plugins](https://claude.ai/plugins), choose **Add → Upload plugin** and select the Claude skill ZIP without extracting it. If your interface shows Customize, use **Skills → + → Create skill → Upload a skill**.

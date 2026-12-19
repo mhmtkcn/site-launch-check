@@ -20,7 +20,20 @@ with ZipFile(root / "website-security-check-claude.zip", "w") as archive:
         data = (root / source).read_bytes()
         if source == "README.md":
             # Keep local usage and evidence preparation, omit installation instructions.
-            text = data.decode().split("## Try it", 1)[1].split("## Claude and Claude Code", 1)[0]
+            text = data.decode().split("## Try it", 1)[1].split("## Add the Git marketplace", 1)[0]
             data = ("# Website Security Check\n\n## Try it" + text.replace(
                 "repository root", "skill directory").replace("python3 -B -m unittest\n", "")).encode()
         archive.writestr(ZipInfo(manifest["name"] + "/" + source), data, ZIP_DEFLATED)
+
+# A Git marketplace needs a directly readable plugin directory.
+plugin = root / "plugins/codex"
+for dest, source in paths.items():
+    target = plugin / dest
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes((root / source).read_bytes())
+compat = {k: v for k, v in manifest.items() if k not in ("$schema", "extensions")}
+compat.update(manifest["extensions"]["com.openai"])
+compat["skills"] = "./skills/"
+compat["interface"]["capabilities"] = []
+(plugin / ".codex-plugin").mkdir(exist_ok=True)
+(plugin / ".codex-plugin/plugin.json").write_text(json.dumps(compat, indent=2) + "\n")
