@@ -6,6 +6,65 @@ import sys
 from collections import defaultdict
 
 
+# Each entry describes the configuration owner, change, tradeoff and acceptance test.
+GUIDES = {
+    "HSTS positive lifetime": (
+        "HTTPS edge or web server",
+        "Confirm valid TLS and renewal first. For a new rollout, start with Strict-Transport-Security: max-age=300 on HTTPS, then increase gradually.",
+        "Keep existing longer policies. Avoid preload and includeSubDomains until all affected hosts are ready. Browsers cache the policy.",
+        "Check the final HTTPS response for one positive max-age and verify renewal monitoring before increasing it."
+    ),
+    "MIME sniffing": (
+        "Static file server or CDN",
+        "Correct the Content-Type for scripts and stylesheets, then set X-Content-Type-Options: nosniff.",
+        "Incorrectly labeled scripts or styles can stop loading.",
+        "Check the header on HTML and assets, then confirm scripts and styles load without MIME errors."
+    ),
+    "Enforced CSP script or default directive": (
+        "Application HTML response middleware",
+        "Trial Content-Security-Policy-Report-Only: script-src 'self' in staging. Review console reports, authorize required sources narrowly and merge the tested directive into the enforced Content-Security-Policy.",
+        "Preserve existing directives and nonce rules. Report-only does not enforce. Inline scripts and third-party widgets may break under enforcement.",
+        "Exercise sign-in, checkout and widgets in staging. Confirm the final HTML has the enforced directive and no unexpected blocked resources."
+    ),
+    "Restricted framing": (
+        "HTML response policy",
+        "If embedding is unnecessary, merge frame-ancestors 'none' into the existing Content-Security-Policy header. For legitimate embeds, list only approved parent origins.",
+        "Blocking frames can disable partner integrations. A custom allowlist may legitimately remain flagged.",
+        "Verify the enforced header and run approved and denied embedding tests in staging."
+    ),
+    "Explicit referrer policy": (
+        "Site response headers",
+        "If compatible with privacy requirements, set Referrer-Policy: strict-origin-when-cross-origin.",
+        "Keep stricter policies. Cross-origin analytics may lose path information. A missing header alone does not prove a leak.",
+        "Inspect a normal outbound HTTPS navigation in staging. Confirm only the origin or less is sent and attribution still works."
+    ),
+    "Sensitive response storage": (
+        "Private route handler and CDN cache rules",
+        "Set Cache-Control: no-store on sensitive responses. Bypass shared caching for those routes and purge affected cached copies after preserving incident evidence.",
+        "New directives do not evict old entries. Avoid applying this globally to public assets. Watch origin load.",
+        "Confirm no-store on a fresh response, verify CDN bypass in logs and rerun with --sensitive."
+    ),
+    "Secure": (
+        "Session cookie issuer",
+        "Require HTTPS and add Secure to the relevant Set-Cookie attributes on issuance and renewal.",
+        "HTTP-only development environments may need local HTTPS. Keep production transport protections enabled.",
+        "Check a newly issued and refreshed cookie for Secure and confirm the session persists over HTTPS."
+    ),
+    "HttpOnly": (
+        "Application session configuration",
+        "For authentication cookies, move reads to the server and add HttpOnly. Document intentional script access for non-session cookies.",
+        "Applying HttpOnly blindly can break script-readable anti-forgery cookies.",
+        "Check the new session cookie flags and run sign-in, protected form and logout tests."
+    ),
+    "SameSite": (
+        "Application cookie and identity settings",
+        "Start with SameSite=Lax for ordinary sessions. For required cross-site delivery, evaluate SameSite=None with Secure and independent request forgery protection.",
+        "Cross-site POST callbacks and embedded flows may fail. Browser privacy settings can still block cookies.",
+        "Check the issued attributes and run all supported identity callbacks and request forgery regression tests."
+    ),
+}
+
+
 def review(raw, sensitive=False):
     lines = raw.replace("\r\n", "\n").strip().split("\n")
     if not re.fullmatch(r"HTTP/\d+(?:\.\d+)? 2\d\d(?: .*)?", lines[0]):
@@ -18,9 +77,12 @@ def review(raw, sensitive=False):
         headers[key.lower()].append(value.strip().lower())
     rows = []
 
-    def check(name, observed, advice):
-        rows.append(dict(control=name, status="observed" if observed else "review",
-                         action="" if observed else advice))
+    def check(name, observed, advice, prefix=""):
+        guide = {}
+        if not observed:
+            guide = dict(zip(("where", "fix", "caution", "verify"), GUIDES[name]))
+        rows.append(dict(control=prefix + name, status="observed" if observed else "review",
+                         action="" if observed else advice, **guide))
 
     def single(key):
         values = headers[key]
@@ -59,12 +121,12 @@ def review(raw, sensitive=False):
             raise ValueError
         attrs = {part.strip() for part in parts}
         label = f"Cookie {i} "
-        check(label + "Secure", "secure" in attrs, "Limit delivery to HTTPS with Secure.")
-        check(label + "HttpOnly", "httponly" in attrs,
-              "Use HttpOnly for session cookies. Document any required script access.")
-        check(label + "SameSite", bool(attrs & {"samesite=lax", "samesite=strict"}) or
+        check("Secure", "secure" in attrs, "Limit delivery to HTTPS with Secure.", label)
+        check("HttpOnly", "httponly" in attrs,
+              "Use HttpOnly for session cookies. Document any required script access.", label)
+        check("SameSite", bool(attrs & {"samesite=lax", "samesite=strict"}) or
               ("samesite=none" in attrs and "secure" in attrs),
-              "Choose SameSite for the login flow. None requires Secure.")
+              "Choose SameSite for the login flow. None requires Secure.", label)
     return rows
 
 
@@ -85,6 +147,9 @@ def main():
     else:
         for row in rows:
             print(row["status"].upper(), row["control"], row["action"])
+            if row["status"] == "review":
+                for field in ("where", "fix", "caution", "verify"):
+                    print("  " + field.capitalize() + ":", row[field])
     return int(any(row["status"] == "review" for row in rows))
 
 

@@ -35,3 +35,22 @@ class Checks(unittest.TestCase):
         for data in ("", sample + "\nbody", sample + sample, sample.replace("200", "302")):
             with self.assertRaises(ValueError):
                 review(data)
+
+    def test_guided_output(self):
+        import json
+        import subprocess
+        import sys
+        data = "HTTP/2 200\nContent-Type: text/html\nSet-Cookie: id=private_value"
+        for flags in ([], ["--json"]):
+            result = subprocess.run(
+                [sys.executable, "scripts/check.py", "--sensitive", *flags],
+                input=data, text=True, capture_output=True, cwd=Path(__file__).parent)
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn("private_value", result.stdout + result.stderr)
+            if flags:
+                rows = json.loads(result.stdout)
+                self.assertEqual(len(rows), 9)
+                for row in rows:
+                    self.assertTrue(all(row[k] for k in ("where", "fix", "caution", "verify")))
+            else:
+                self.assertEqual(result.stdout.count("Verify:"), 9)
